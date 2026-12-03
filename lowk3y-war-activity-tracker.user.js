@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LowK3y War Activity Tracker
 // @namespace    https://github.com/5cyp4csmpb-ctrl
-// @version      0.1.0
+// @version      0.1.1
 // @description  Universal Torn faction war score tracker (read-only prototype)
 // @match        https://www.torn.com/*
 // @grant        GM_xmlhttpRequest
@@ -29,5 +29,5 @@ close.onclick=()=>panel.style.display='none';button.addEventListener('click',()=
 function request(path){return new Promise((resolve,reject)=>{if(!key.value.trim())return reject(Error('Enter your API key'));GM_xmlhttpRequest({method:'GET',url:api+path,headers:{Authorization:'ApiKey '+key.value.trim()},onload:r=>{try{const j=JSON.parse(r.responseText);if(j.error)throw Error(j.error.error||'Torn API error');resolve(j)}catch(e){reject(e)}},onerror:()=>reject(Error('Network error'))})})}
 const entries=x=>Array.isArray(x)?x:Object.entries(x||{}).map(([id,v])=>({...v,id:v.id??id}));
 load.onclick=async()=>{try{if(!/^\d+$/.test(fid.value.trim()))throw Error('Enter numeric faction ID');status.textContent='Loading…';const d=await request('/faction/'+fid.value.trim()+'/rankedwars?limit=100');war.replaceChildren();entries(d.rankedwars).forEach(w=>war.append(el('option',{value:String(w.id),text:'War '+w.id})));status.textContent=war.options.length+' wars found';}catch(e){status.textContent=e.message}};
-report.onclick=async()=>{try{if(!war.value)throw Error('Select a war');status.textContent='Loading report…';const d=await request('/faction/'+war.value+'/rankedwarreport');const f=entries(d.factions).find(x=>String(x.id??x.faction_id)===fid.value.trim());if(!f)throw Error('Faction not found in report');const members=entries(f.members||f.players||f.participants);if(!members.length)throw Error('Individual scores unavailable or report format changed');members.sort((a,b)=>Number(b.score??b.war_score??0)-Number(a.score??a.war_score??0));table.replaceChildren();members.forEach((m,i)=>table.append(el('p',{text:(i+1)+'. '+(m.name||m.player_name||m.id)+' — '+(m.score??m.war_score??0)+' score'})));status.textContent='Showing reported members only; missing scores do not prove inactivity.'}catch(e){status.textContent=e.message}};
+report.onclick=async()=>{try{if(!war.value)throw Error('Select a war');status.textContent='Loading report…';const d=await request('/faction/'+war.value+'/rankedwarreport');const f=entries(d.rankedwarreport?.factions ?? d.factions).find(x=>String(x.id??x.faction_id)===fid.value.trim());if(!f)throw Error('Faction not found in report');const members=entries(f.members||f.players||f.participants);if(!members.length)throw Error('Individual scores unavailable or report format changed');members.sort((a,b)=>Number(b.score??b.war_score??0)-Number(a.score??a.war_score??0));table.replaceChildren();members.forEach((m,i)=>table.append(el('p',{text:(i+1)+'. '+(m.name||m.player_name||m.id)+' — '+(m.score??m.war_score??0)+' score'})));status.textContent='Showing reported members only; missing scores do not prove inactivity.'}catch(e){status.textContent=e.message}};
 })();
